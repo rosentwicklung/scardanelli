@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCARDANELLI · Das Resonanzfeld</title>
+  
+  <!-- Die Schriftart "Spectral" für den perfekten akademischen Buchdruck-Charakter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-color: #f4f1ea;
+      /* Komplexeres Papier-Rauschen für mehr Tiefe */
+      --paper-noise: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)" opacity="0.06"/%3E%3C/svg%3E');
+      
+      --ink-color: #1a1816;
+      --muted-color: #6b665f;
+      
+      /* Die semantische Farbpalette */
+      --c-sublime: #2c445a;  /* Tiefblau (Himmel/Tiefe) */
+      --c-memory: #b58d3f;   /* Altgold (Erinnerung/Licht) */
+      --c-fragment: #a84a32; /* Rostrot (Verletzung/Riss) */
+      --c-flow: #4a7c59;     /* Dunkelgrün (Natur/Wachstum) */
+      --c-form: #444444;     /* Anthrazit (Struktur/Stein) */
+
+      --font-main: "Spectral", "Georgia", "Times New Roman", serif;
+      --sidebar-width: 360px;
+      --transition-speed: 0.6s;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0;
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--ink-color);
+      font-family: var(--font-main);
+      overflow: hidden;
+      cursor: default;
+    }
+
+    /* Papier-Textur Overlay */
+    body::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: var(--paper-noise);
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    /* Vignette für Museums-Look */
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,0.08) 100%);
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #app-container {
+      display: grid;
+      grid-template-columns: 1fr var(--sidebar-width);
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      max-width: 1800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* --- HEADER --- */
+    header {
+      grid-column: 1 / 2;
+      padding: 3rem 5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .title-wrapper {
+      position: relative;
+      display: inline-block;
+      cursor: help; /* Zeigt an, dass hier Info versteckt ist */
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 1.4rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      margin: 0;
+      color: var(--c-sublime);
+      position: relative;
+    }
+
+    /* Zierlinie unter Titel */
+    h1::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 40px;
+      height: 1px;
+      background: var(--c-sublime);
+      transition: width 0.5s ease;
+    }
+
+    .title-wrapper:hover h1::after { width: 100%; }
+
+    .subtitle {
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--muted-color);
+      letter-spacing: 0.05em;
+      margin-top: 1.2rem;
+      display: block;
+    }
+
+    /* Der versteckte akademische Kontext */
+    .info-tooltip {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      margin-top: 1.5rem;
+      width: 320px;
+      background: var(--c-sublime);
+      color: #fff;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+      box-shadow: 0 10px 30px rgba(44, 68, 90, 0.25);
+      z-index: 1000;
+      font-style: normal;
+      border-radius: 2px;
+      pointer-events: none;
+    }
+
+    .title-wrapper:hover .info-tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    /* --- HAUPTBEREICH (Gedicht) --- */
+    main {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 6rem;
+      overflow-y: auto;
+      /* Scrollbar verstecken für Ästhetik */
+      scrollbar-width: none; 
+    }
+    main::-webkit-scrollbar { display: none; }
+
+    #poem-display {
+      font-size: 2.4rem;
+      line-height: 1.7;
+      min-height: 40vh;
+      opacity: 1;
+      filter: blur(0px);
+      transform: scale(1);
+      /* Die Magie der Live-Interaktion */
+      transition: opacity var(--transition-speed) ease, 
+                  filter var(--transition-speed) ease,
+                  transform var(--transition-speed) ease;
+    }
+
+    /* Zustand: Während der Benutzer die Regler bewegt */
+    #poem-display.flux {
+      opacity: 0.5;
+      filter: blur(3px);
+      transform: scale(0.995); /* Leichtes "Atmen" nach hinten */
+      transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .stanza { margin-bottom: 3.5rem; }
+
+    .line {
+      display: block;
+      margin-bottom: 0.4rem;
+      transition: opacity 1.2s cubic-bezier(0.23, 1, 0.32, 1), transform 1.2s cubic-bezier(0.23, 1, 0.32, 1);
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    .line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .line.broken {
+      margin-left: 4rem;
+      font-style: italic;
+      color: var(--muted-color);
+      font-size: 0.9em;
+    }
+
+    /* --- SIDEBAR --- */
+    aside {
+      grid-column: 2 / 3;
+      grid-row: 1 / -1;
+      background: rgba(255, 255, 255, 0.5);
+      border-left: 1px solid rgba(0,0,0,0.05);
+      backdrop-filter: blur(20px); /* Starkes Milchglas */
+      padding: 4rem 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: -10px 0 40px rgba(0,0,0,0.02);
+    }
+
+    .sidebar-header {
+      margin-bottom: 5rem;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+      padding-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .sidebar-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.25em;
+      color: var(--muted-color);
+      font-weight: 600;
+    }
+
+    /* Der Status-Indikator */
+    #status-indicator {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--c-fragment);
+      opacity: 0;
+      transition: opacity 0.8s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    #status-indicator::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: currentColor;
+      border-radius: 50%;
+      animation: pulse 3s infinite ease-in-out;
+    }
+
+    #status-indicator.active { opacity: 1; }
+    
+    @keyframes pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.2); } }
+
+    #controls {
+      display: flex;
+      flex-direction: column;
+      gap: 4.5rem; /* Viel Weißraum für Eleganz */
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-color);
+      margin-bottom: 1.2rem;
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    
+    label span { 
+      font-family: var(--font-main);
+      font-style: italic;
+      text-transform: none;
+      letter-spacing: 0.05em;
+      color: var(--muted-color); 
+      opacity: 0.7; 
+      font-size: 0.9rem;
+    }
+
+    /* --- SLIDER DESIGN (Meisterwerk-Level) --- */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+      margin: 0;
+      height: 30px; /* Touch target */
+      cursor: grab;
+    }
+    input[type=range]:focus { outline: none; }
+    input[type=range]:active { cursor: grabbing; }
+
+    /* Die Spur (Track) */
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 1px;
+      background: rgba(0,0,0,0.15);
+      transition: background 0.3s;
+    }
+
+    /* Der Regler-Knopf (Thumb) */
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: var(--bg-color);
+      border: 2px solid currentColor; /* Übernimmt die Textfarbe */
+      margin-top: -9px; /* Zentrieren auf dem 1px Track */
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Hover Effekte */
+    input[type=range]:hover::-webkit-slider-runnable-track { background: rgba(0,0,0,0.3); }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.4); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    input[type=range]:active::-webkit-slider-thumb { transform: scale(1.0); background: currentColor; }
+
+    /* Farben zuweisen */
+    #sliderSublime { color: var(--c-sublime); }
+    #sliderMemory { color: var(--c-memory); }
+    #sliderFragment { color: var(--c-fragment); }
+    #sliderFlow { color: var(--c-flow); }
+    #sliderForm { color: var(--c-form); }
+
+    /* --- FOOTER (Museums-Plakette) --- */
+    footer {
+      grid-column: 1 / 2;
+      grid-row: 3;
+      padding: 2rem 5rem;
+      border-top: 1px solid rgba(0,0,0,0.03);
+      display: flex;
+      justify-content: flex-end;
+    }
+    
+    .museum-label {
+      font-size: 0.65rem;
+      color: var(--muted-color);
+      text-align: right;
+      line-height: 1.4;
+      opacity: 0.6;
+    }
+    .museum-label strong { font-weight: 600; color: var(--ink-color); text-transform: uppercase; letter-spacing: 0.1em; }
+
+    /* --- MOBILE --- */
+    @media (max-width: 900px) {
+      #app-container { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+      aside { 
+        grid-column: 1 / -1; grid-row: 3; 
+        border-left: none; border-top: 1px solid rgba(0,0,0,0.1); 
+        padding: 2rem; 
+      }
+      header { padding: 2rem; }
+      main { padding: 1rem 2rem; }
+      #poem-display { font-size: 1.6rem; min-height: 30vh; }
+      footer { display: none; } /* Auf Mobile ausblenden */
+      .info-tooltip { width: 90vw; left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="app-container">
+  <header>
+    <div class="title-wrapper">
+      <h1>Scardanelli</h1>
+      <span class="subtitle">Interaktives Resonanzfeld</span>
+      
+      <!-- Der "versteckte" akademische Kontext für Professoren -->
+      <div class="info-tooltip">
+        <strong>Exponat-Information:</strong><br><br>
+        „Scardanelli“ war das Pseudonym des späten Friedrich Hölderlin (1807–1843). Im Tübinger Turm legte er sein bürgerliches „Ich“ ab, unterzeichnete Gedichte mit absurden Daten (z.B. „1648“ oder „1940“) und produzierte eine formstrenge, entpersonalisierte Lyrik.<br><br>
+        Dieses System emuliert jene algorithmische Kühle: Es ist ein endloser, sich selbst generierender Monolog ohne Bewusstsein – eine Maschine, lange vor der Maschine.
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="poem-display"></div>
+  </main>
+
+  <footer>
+    <div class="museum-label">
+      <strong>Algorithmus</strong><br>
+      Stochastische Syntax-Engine<br>
+      Interaktive Installation
+    </div>
+  </footer>
+
+  <aside>
+    <div class="sidebar-header">
+      <span class="sidebar-label">Modulatoren</span>
+      <span id="status-indicator">Automatischer Zyklus</span>
+    </div>
+
+    <div id="controls">
+      <!-- 1. ÄTHER (Blau) -->
+      <div class="control-group">
+        <label for="sliderSublime" style="color: var(--c-sublime)">
+          Äther <span>(Transzendenz)</span>
+        </label>
+        <input id="sliderSublime" type="range" min="0" max="100" value="85">
+      </div>
+      
+      <!-- 2. MNEMOSYNE (Gold) -->
+      <div class="control-group">
+        <label for="sliderMemory" style="color: var(--c-memory)">
+          Mnemosyne <span>(Echo & Wiederkehr)</span>
+        </label>
+        <input id="sliderMemory" type="range" min="0" max="100" value="20">
+      </div>
+
+      <!-- 3. RISS (Rot) -->
+      <div class="control-group">
+        <label for="sliderFragment" style="color: var(--c-fragment)">
+          Riss <span>(Zerfall der Syntax)</span>
+        </label>
+        <input id="sliderFragment" type="range" min="0" max="100" value="10">
+      </div>
+
+      <!-- 4. STROM (Grün) -->
+      <div class="control-group">
+        <label for="sliderFlow" style="color: var(--c-flow)">
+          Strom <span>(Rhythmus & Dauer)</span>
+        </label>
+        <input id="sliderFlow" type="range" min="0" max="100" value="60">
+      </div>
+
+      <!-- 5. MAẞ (Grau) -->
+      <div class="control-group">
+        <label for="sliderForm" style="color: var(--c-form)">
+          Maß <span>(Strenge der Form)</span>
+        </label>
+        <input id="sliderForm" type="range" min="0" max="100" value="50">
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+/**
+ * SCARDANELLI ENGINE [FINAL]
+ * Ein stochastisches System zur Emulation des späten Hölderlin.
+ * * Funktionen:
+ * - Kontextabhängige Wortwahl (Sublime vs. Profan)
+ * - Palilalie-Simulation (Memory/Echo)
+ * - Parataxe und Ellipse (Fragment)
+ * - Reaktive Generierung mit visueller Unschärfe (Flux)
+ */
+
+/* -- LEXIKON: Spezifisch für die "Turmzeit" optimiert -- */
+const DICTIONARY = {
+  // Hoher Äther: Transzendenz, Himmel, Abstraktes
+  sublime_high: {
+    noun: [
+      "Der Vater", "Der Aether", "Das Heilige", "Der Abgrund", "Der Halbgott", 
+      "Das Feuer", "Der Geist", "Die Höhe", "Der Adler", "Die Gottheit",
+      "Das Glänzen", "Die Wolke", "Das Bild"
+    ],
+    verb: [
+      "wohnt", "blühet", "tönet", "sinnet", "waltet", "ruhet", "blickt", 
+      "erscheinet", "waltet", "glänzet"
+    ],
+    adj: [
+      "heilig", "ewig", "rein", "göttlich", "unaussprechlich", "trunken", 
+      "gewaltig", "wach", "golden", "himmlisch", "hoch"
+    ]
+  },
+  
+  // Niedriger Äther: Das Irdische, Menschliche, die Mühsal
+  sublime_low: {
+    noun: [
+      "Der Stein", "Der Pfad", "Die Mühe", "Das Handwerk", "Der Mensch", 
+      "Die Hütte", "Das Gras", "Die Wand", "Der Schatten", "Die Erde",
+      "Der Schritt", "Die Schranke", "Das Leid"
+    ],
+    verb: [
+      "fällt", "irret", "schläft", "wandert", "bleibt", "müht sich", 
+      "welkt", "schwindet", "gehet", "zögert"
+    ],
+    adj: [
+      "sterblich", "hart", "dunkel", "eng", "müde", "kalt", "fremd", 
+      "grau", "schwer", "blind", "arm"
+    ]
+  },
+  
+  // Natur: Die Jahreszeiten-Gedichte (neutrale Zone)
+  nature: {
+    noun: [
+      "Der Strom", "Die Woge", "Der Wald", "Das Licht", "Der Tag", 
+      "Die Nacht", "Der Wind", "Das Laub", "Der Bach", "Die Flur",
+      "Der Sommer", "Das Tal", "Die Aussicht", "Das Jahr", "Die Zinnen"
+    ],
+    verb: [
+      "rauscht", "gehet", "kommet", "wächst", "scheinet", "tönt", 
+      "fließt", "wehet", "leuchtet"
+    ],
+    adj: [
+      "golden", "fern", "offen", "still", "hold", "grün", "sanft", 
+      "hell", "freundlich", "schön", "klar"
+    ]
+  }
+};
+
+const CONNECTORS = ["aber", "doch", "nämlich", "und", "wenn", "wie", "dass", "wo"];
+const FRAGMENTS = ["...", "–", "Weh mir.", "Nichts.", "Leer.", "Komm!", "Wo?", "Schweigen.", "Umsonst.", "Doch."];
+
+class HölderlinEngine {
+  constructor() {
+    this.display = document.getElementById('poem-display');
+    this.controls = {
+      sublime: document.getElementById('sliderSublime'),
+      memory: document.getElementById('sliderMemory'),
+      fragment: document.getElementById('sliderFragment'),
+      flow: document.getElementById('sliderFlow'),
+      form: document.getElementById('sliderForm')
+    };
+
+    this.memoryBuffer = []; 
+    
+    // Timer Variablen
+    this.idleTimer = null;
+    this.idleLoop = null;
+    this.debounceTimer = null;
+    this.isIdle = false;
+
+    this.initEvents();
+    this.resetIdleTimer();
+    this.generate(); // Initiale Generierung
+  }
+
+  initEvents() {
+    // Globaler Reset des Idle-Timers bei Interaktion
+    ['mousemove', 'touchstart', 'click', 'scroll'].forEach(evt => {
+      document.addEventListener(evt, () => this.resetIdleTimer());
+    });
+
+    // Slider Interaktion
+    Object.values(this.controls).forEach(input => {
+      input.addEventListener('input', () => {
+        this.handleInput();
+      });
+    });
+  }
+
+  // Wird aufgerufen, während der User den Regler zieht
+  handleInput() {
+    this.resetIdleTimer();
+    
+    // Visuelles Feedback: Text wird "instabil" (Flux-Zustand)
+    this.display.classList.add('flux');
+
+    // Debounce: Warten bis User fertig ist (500ms)
+    clearTimeout(this.debounceTimer);
+    this.debounceTimer = setTimeout(() => {
+      this.generate();
+    }, 500); 
+  }
+
+  getValues() {
+    return {
+      sublime: parseInt(this.controls.sublime.value) / 100,
+      memory: parseInt(this.controls.memory.value) / 100,
+      fragment: parseInt(this.controls.fragment.value) / 100,
+      flow: parseInt(this.controls.flow.value) / 100,
+      form: parseInt(this.controls.form.value) / 100
+    };
+  }
+
+  pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  /* -- KERN-LOGIK: Erzeugung einer Zeile -- */
+  createLine(cfg) {
+    // A. Extreme Fragmentierung (Schweigen)
+    if (Math.random() < cfg.fragment * 0.55) {
+      if (Math.random() > 0.6) return ""; // Leere Zeile
+      return this.pick(FRAGMENTS);
+    }
+
+    // B. Vokabular-Mischung (Sublime Regler)
+    let currentVocab;
+    // Mischlogik: Bei 100% Sublime nur High, bei 0% nur Low, in der Mitte Nature
+    const rand = Math.random();
+    if (cfg.sublime > 0.7) {
+       currentVocab = rand < cfg.sublime ? DICTIONARY.sublime_high : DICTIONARY.nature;
+    } else if (cfg.sublime < 0.3) {
+       currentVocab = rand > cfg.sublime ? DICTIONARY.sublime_low : DICTIONARY.nature;
+    } else {
+       currentVocab = DICTIONARY.nature;
+    }
+
+    // C. Mnemosyne (Gedächtnis-Echo)
+    let subject = this.pick(currentVocab.noun);
+    let forcedEcho = false;
+
+    if (this.memoryBuffer.length > 0 && Math.random() < cfg.memory) {
+      // Greife auf ein Wort zurück, das vor kurzem genutzt wurde
+      subject = this.pick(this.memoryBuffer); 
+      forcedEcho = true;
+    }
+
+    let verb = this.pick(currentVocab.verb);
+    let adj = this.pick(currentVocab.adj);
+    let conn = this.pick(CONNECTORS);
+
+    // Buffer aktualisieren (Max 6 Wörter merken)
+    this.memoryBuffer.push(subject);
+    if (this.memoryBuffer.length > 6) this.memoryBuffer.shift();
+
+    let line = "";
+    
+    // D. Syntax-Struktur (Flow Regler)
+    if (cfg.flow > 0.6) {
+      // Hymnisch, fließend, komplex
+      const structures = [
+        `Und ${adj} ${verb} ${subject}`,
+        `${conn} ${subject} ${verb}, ${adj}`,
+        `Wenn ${subject} ${verb}, so ist es ${adj}`,
+        `Dass ${subject} ${verb} und ${adj} bleibet`,
+        `${subject}, der ${adj}, ${verb}`,
+        `Wo aber ${verb} ${subject}, da ist ${adj}`
+      ];
+      line = this.pick(structures);
+    } else {
+      // Statisch, parataktisch, kurz
+      const structures = [
+        `${subject} ${verb}.`,
+        `${adj} ist ${subject}.`,
+        `${subject}.`,
+        `Nicht ${adj}.`,
+        `${subject} ${verb} ${adj}.`,
+        `${subject}, ${adj}.`
+      ];
+      line = this.pick(structures);
+    }
+
+    // E. Destruktion (Fragment Regler)
+    if (cfg.fragment > 0.2 && Math.random() < cfg.fragment) {
+      if (Math.random() > 0.5) {
+        // Entferne das Verb -> elliptischer Stil ("Der Vater heilig")
+        line = line.replace(verb, "").replace("  ", " ");
+      } else {
+        // Harten Abbruch erzeugen
+        line = line.split(" ")[0] + "...";
+      }
+    }
+
+    // F. Echo-Verstärkung (nur bei hohem Memory)
+    if (cfg.memory > 0.7 && forcedEcho) {
+      if (Math.random() > 0.6) line += ` – ${subject}`;
+    }
+
+    return line;
+  }
+
+  generate() {
+    const cfg = this.getValues();
+    
+    // Visueller Reset: Flux entfernen, Ausblenden
+    this.display.classList.remove('flux');
+    this.display.style.opacity = 0;
+
+    // Kurzer Delay, damit der CSS-Fade wirkt, dann neuer Text
+    setTimeout(() => {
+      this.display.innerHTML = '';
+      
+      // Strophenzahl korreliert mit Form-Regler
+      let stanzas = Math.max(1, Math.floor(1 + (cfg.form * 3)));
+      if (cfg.fragment > 0.8) stanzas = 1; // Totale Zerstörung
+
+      for (let s = 0; s < stanzas; s++) {
+        const div = document.createElement('div');
+        div.className = 'stanza';
+        
+        // Zeilen pro Strophe korrelieren mit Flow
+        let lines = Math.floor(2 + Math.random() * 3);
+        if (cfg.flow > 0.7) lines += 1; 
+
+        for (let l = 0; l < lines; l++) {
+          const text = this.createLine(cfg);
+          if (!text) continue; // Leere Zeilen überspringen (außer gewollt)
+
+          const p = document.createElement('span');
+          p.className = 'line';
+          p.innerText = text;
+          
+          // Visuelle Markierung für Fragmente
+          if (cfg.fragment > 0.4 && Math.random() < cfg.fragment) {
+            p.classList.add('broken');
+          }
+
+          div.appendChild(p);
+        }
+        this.display.appendChild(div);
+        
+        // Abstandshalter
+        if(s < stanzas -1) {
+            const br = document.createElement('div');
+            br.className = 'stanza-break';
+            this.display.appendChild(br);
+        }
+      }
+
+      // Einblenden
+      this.display.style.opacity = 1;
+      
+      // Kaskadierendes Einblenden der Zeilen (Domino-Effekt)
+      const allLines = document.querySelectorAll('.line');
+      // Tempo der Animation hängt vom Flow ab
+      const delayStep = 150 + (600 - (cfg.flow * 600));
+      
+      allLines.forEach((line, index) => {
+        setTimeout(() => {
+          line.classList.add('visible');
+        }, index * delayStep);
+      });
+
+    }, 400); // Entspricht etwa der CSS transition Zeit
+  }
+
+  /* --- IDLE / AUTOPILOT (Der Geist) --- */
+
+  resetIdleTimer() {
+    this.isIdle = false;
+    document.getElementById('status-indicator').classList.remove('active');
+    
+    clearTimeout(this.idleTimer);
+    clearInterval(this.idleLoop);
+
+    // Nach 30 Sekunden Inaktivität übernimmt der Geist
+    this.idleTimer = setTimeout(() => {
+      this.startIdleMode();
+    }, 30000); 
+  }
+
+  startIdleMode() {
+    if (this.isIdle) return;
+    this.isIdle = true;
+    document.getElementById('status-indicator').classList.add('active');
+    
+    this.runIdleCycle();
+    // Langsamer, meditativer Rhythmus (alle 18 Sekunden)
+    this.idleLoop = setInterval(() => {
+      this.runIdleCycle();
+    }, 18000); 
+  }
+
+  runIdleCycle() {
+    if (!this.isIdle) return;
+
+    // Sanftes Driften der Regler ("Ghost interaction")
+    Object.values(this.controls).forEach(slider => {
+      let current = parseInt(slider.value);
+      // Zufällige Bewegung +/- 12%
+      let drift = Math.floor(Math.random() * 24) - 12;
+      let neu = Math.max(0, Math.min(100, current + drift));
+      slider.value = neu;
+    });
+
+    this.generate();
+  }
+}
+
+// Initialisierung
+const generator = new HölderlinEngine();
+
+</script>
+</body>
+</html>
